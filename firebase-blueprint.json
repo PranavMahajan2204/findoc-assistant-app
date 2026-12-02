@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "MonitoredGoal": {
+      "title": "MonitoredGoal",
+      "description": "A user-selected spending reduction goal persisted for ongoing statement monitoring.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 128 },
+        "actionableAdvice": { "type": "string", "maxLength": 512 },
+        "estimatedSavings": { "type": "number" },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "category", "actionableAdvice", "estimatedSavings", "timestamp"]
+    },
+    "AnalysisRecord": {
+      "title": "AnalysisRecord",
+      "description": "A parsed bank statement analysis session belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "statementName": { "type": "string", "maxLength": 256 },
+        "overview": { "type": "object" },
+        "spendingSummary": { "type": "array" },
+        "transactions": { "type": "array" },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "statementName", "timestamp"]
+    },
+    "PerformanceEvaluation": {
+      "title": "PerformanceEvaluation",
+      "description": "Precision, Recall, and F1 evaluation metrics calculated for each statement processing hit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "statementName": { "type": "string", "maxLength": 256 },
+        "statementType": { "type": "string", "maxLength": 64 },
+        "precision": { "type": "number" },
+        "recall": { "type": "number" },
+        "f1": { "type": "number" },
+        "totalExtracted": { "type": "number" },
+        "sourceCandidateCount": { "type": "number" },
+        "verifiedCount": { "type": "number" },
+        "uncertainCount": { "type": "number" },
+        "flaggedCount": { "type": "number" },
+        "cyclesCount": { "type": "number" },
+        "processingTimeMs": { "type": "number" }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "statementName",
+        "statementType",
+        "precision",
+        "recall",
+        "f1",
+        "totalExtracted",
+        "sourceCandidateCount",
+        "verifiedCount",
+        "uncertainCount",
+        "flaggedCount",
+        "cyclesCount",
+        "processingTimeMs"
+      ]
+    }
+  },
+  "firestore": {
+    "/monitoredGoals/{goalId}": {
+      "schema": "MonitoredGoal",
+      "description": "Per-user monitored savings goals."
+    },
+    "/analyses/{analysisId}": {
+      "schema": "AnalysisRecord",
+      "description": "Per-user statement analysis history."
+    },
+    "/performanceEvaluations/{evalId}": {
+      "schema": "PerformanceEvaluation",
+      "description": "Global append-only processing evaluation metrics (Precision, Recall, F1) visible to all users."
+    }
+  }
+}

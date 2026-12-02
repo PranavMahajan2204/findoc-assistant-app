@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidMonitoredGoal(data) {
+      return data.keys().hasAll(['userId', 'category', 'actionableAdvice', 'estimatedSavings', 'timestamp'])
+        && data.keys().hasOnly(['userId', 'category', 'actionableAdvice', 'estimatedSavings', 'timestamp'])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 128
+        && data.actionableAdvice is string && data.actionableAdvice.size() >= 1 && data.actionableAdvice.size() <= 512
+        && data.estimatedSavings is number && data.estimatedSavings >= 0
+        && data.timestamp is string && data.timestamp.size() <= 64;
+    }
+
+    function isValidAnalysisRecord(data) {
+      return data.keys().hasAll(['userId', 'statementName', 'timestamp'])
+        && data.keys().hasOnly(['userId', 'statementName', 'overview', 'spendingSummary', 'transactions', 'timestamp'])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && data.statementName is string && data.statementName.size() <= 256
+        && data.timestamp is string && data.timestamp.size() <= 64;
+    }
+
+    function isValidPerformanceEvaluation(data) {
+      return data.keys().hasAll([
+          'id', 'timestamp', 'statementName', 'statementType',
+          'precision', 'recall', 'f1',
+          'totalExtracted', 'sourceCandidateCount', 'verifiedCount',
+          'uncertainCount', 'flaggedCount', 'cyclesCount', 'processingTimeMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'timestamp', 'statementName', 'statementType',
+          'precision', 'recall', 'f1',
+          'totalExtracted', 'sourceCandidateCount', 'verifiedCount',
+          'uncertainCount', 'flaggedCount', 'cyclesCount', 'processingTimeMs'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && data.statementName is string && data.statementName.size() >= 1 && data.statementName.size() <= 256
+        && data.statementType is string && data.statementType.size() >= 1 && data.statementType.size() <= 64
+        && data.precision is number && data.precision >= 0 && data.precision <= 1
+        && data.recall is number && data.recall >= 0 && data.recall <= 1
+        && data.f1 is number && data.f1 >= 0 && data.f1 <= 1
+        && data.totalExtracted is number && data.totalExtracted >= 0
+        && data.sourceCandidateCount is number && data.sourceCandidateCount >= 0
+        && data.verifiedCount is number && data.verifiedCount >= 0
+        && data.uncertainCount is number && data.uncertainCount >= 0
+        && data.flaggedCount is number && data.flaggedCount >= 0
+        && data.cyclesCount is number && data.cyclesCount >= 1
+        && data.processingTimeMs is number && data.processingTimeMs >= 0;
+    }
+
+    match /monitoredGoals/{goalId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid && isValidId(goalId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(goalId) && isValidMonitoredGoal(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(goalId) && existing().userId == request.auth.uid;
+    }
+
+    match /analyses/{analysisId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid && isValidId(analysisId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(analysisId) && isValidAnalysisRecord(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(analysisId) && existing().userId == request.auth.uid;
+    }
+
+    match /performanceEvaluations/{evalId} {
+      allow get: if isValidId(evalId);
+      allow list: if true;
+      allow create: if isValidId(evalId) && isValidPerformanceEvaluation(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
